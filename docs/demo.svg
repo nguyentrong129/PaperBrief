@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="300" viewBox="0 0 1040 300" role="img" aria-labelledby="title">
+<title id="title">Hai câu được trích từ văn bản mô phỏng về tiếng ồn trong thư viện</title>
+<rect width="1040" height="300" rx="18" fill="#10283a"/>
+<g font-family="Segoe UI,Arial,sans-serif">
+<text x="38" y="49" fill="#92e4cd" font-size="19" font-weight="700" letter-spacing="2">PAPERBRIEF</text>
+<text x="1000" y="49" text-anchor="end" fill="#bad0df" font-size="19">Dữ liệu mô phỏng  ·  7 câu đầu vào</text>
+<path d="M38 73 H1002" stroke="#345267"/>
+<rect x="38" y="96" rx="8" width="90" height="43" fill="#194950"/><text x="83" y="125" text-anchor="middle" font-size="19" font-weight="600" fill="#9ef0d7">Câu 2</text><text x="154" y="125" fill="#fafcfd" font-size="24">Bốn mươi sinh viên tham gia hai buổi đọc tại thư viện.</text>
+<rect x="38" y="170" rx="8" width="90" height="43" fill="#194950"/><text x="83" y="199" text-anchor="middle" font-size="19" font-weight="600" fill="#9ef0d7">Câu 6</text><text x="154" y="199" fill="#fafcfd" font-size="24">Trong phòng có tiếng ồn, điểm trung bình giảm còn sáu trên mười.</text>
+<text x="38" y="268" font-size="18" fill="#bad0df">Trích theo tần suất từ  ·  Giữ thứ tự xuất hiện trong văn bản</text></g></svg>

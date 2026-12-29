@@ -1,44 +1,97 @@
 # PaperBrief
 
-Bản GitHub gồm mã nguồn và tài liệu. Để chạy đầy đủ, khôi phục dữ liệu, trọng số và bộ nhớ đệm theo [bàn giao](results/BAN_GIAO.md). Khi chạy trên Kaggle, gắn thêm tệp riêng `models/v2/ranker.json` cho Ridge. Đặt biến môi trường `PAPERBRIEF_KERNEL` thành `owner/slug` khi dùng collect.py.
+**Tóm tắt bài báo khoa học tiếng Việt và đối chiếu từng câu với văn bản gốc.**
 
-## Notebook và RAG ngữ nghĩa
+Nếu chỉ được đọc hai đoạn của một bài báo dài, ViT5 nên chọn đoạn đầu và đoạn cuối hay tìm hai đoạn liên quan nhất? PaperBrief so sánh hai cách chọn này với nhau và với các phương pháp trích câu.
 
-Mở `notebooks/PaperBrief.ipynb` từ thư mục gốc hoặc `notebooks`, chọn Python trong `.venv`. Mặc định `RESUME = False`, dùng adapter `best-177`. Trên Kaggle cần gắn bộ pb2, output V2 có thư mục vit5-lora-v2 và data/v2/valid.json riêng tư. Không tải nhãn test lên Kaggle.
+[Chạy thử](#chạy-thử) · [Notebook 20 mục](notebooks/PaperBrief.ipynb) · [Kết quả](#kết-quả) · [Tài liệu bàn giao](results/BAN_GIAO.md)
 
-Bản web dùng BGE-M3 ONNX 8-bit của Xenova, vector CLS 1.024 chiều chuẩn hóa L2 và FAISS top 2 theo từng tài liệu. Để chuẩn bị cache trên máy mới sau khi cài requirements.txt, chạy `.venv\Scripts\python -m src.paperbrief.semantic` khi có Internet. Máy này đã có cache. ViT5 và adapter vẫn dùng bản gốc. Với tối đa hai đoạn, cả hai nhánh sinh dùng cùng nguồn. CPU có thể mất hơn một phút cho RAG.
+## Chạy thử
 
-Bảng test, CV và gói ZIP cũ phản ánh phiên bản RAG từ vựng. Không gán điểm test đó cho BGE-M3. Điểm ROUGE-1/2/L trung bình trên 3 bài đầu của validation là 24,41 / 11,29 / 15,03 với BGE-M3 và 20,06 / 6,35 / 11,21 với RAG cũ. Xem `results/details/semantic-validation.json` để đối chiếu từng bài. Mẫu nhỏ chỉ dùng kiểm tra kỹ thuật. Chia đoạn theo chủ đề là ví dụ ở mục 13, không dùng trong bảng điểm.
+Ví dụ dùng bảy câu tiếng Việt tự tạo. Chương trình loại hai phần tóm tắt Việt và Anh, bỏ danh mục tham khảo rồi chọn hai câu dựa trên tần suất từ và mức độ bổ sung thông tin. Bạn chỉ cần Python 3.12 và PyMuPDF.
 
-[Mở bàn giao](results/BAN_GIAO.md) · [Bảng điểm](results/BAN_GIAO.md#kết-quả-test-đã-khóa) · [Notebook](notebooks/PaperBrief.ipynb) · [Kế hoạch và lệnh chạy](docs/PLAN.md)
-
-| Thư mục | Nội dung |
-|---|---|
-| results/ | Bàn giao, báo cáo ROUGE, CV, tài liệu mẫu và kết quả chi tiết |
-| models/v2/kaggle/vit5-lora-v2/ | Adapter best-177, checkpoint step-000177.pt, SHA-256 và các epoch trước |
-| models/v1/vit5-lora-v1/ | Adapter best-236 và checkpoint step-000236.pt |
-| models/v2/ | ranker.json cho demo và các mốc Ridge trong checkpoints/ |
-| data/ | Dữ liệu riêng, vector FAISS trong embeddings/, bản sao trước khi dọn trong archive/ |
-| src/paperbrief/ | Mã Python. Chạy từ gốc dự án theo cú pháp python -m src.paperbrief.tên_module |
-| notebooks/ | Một notebook chính cho Kaggle |
-| web/ | Repo riêng cho FastAPI và giao diện |
-| tests/ | Kiểm thử mô hình, dữ liệu, checkpoint và tích hợp |
-| docs/ | Hướng dẫn, review và [ghi chú V1](docs/V1.md) |
-
-## Demo cục bộ
-
-Từ thư mục gốc với môi trường Python 3.12 đã cài requirements.txt, chạy lệnh dưới đây rồi mở http://127.0.0.1:8786/.
-
-```powershell
-.venv\Scripts\python -m uvicorn web.demo_api:app --host 127.0.0.1 --port 8786
+```bash
+git clone https://github.com/nguyentrong129/PaperBrief.git
+cd PaperBrief
+python -m pip install pymupdf==1.26.7
+python -m examples.demo
 ```
 
-Chọn một tệp PDF hoặc DOCX tối đa 8 MB. Chế độ mặc định **So sánh cả 3** chạy tuần tự và hiển thị kết quả ngay khi từng phương pháp hoàn tất. Chọn **Đối chiếu nguồn** để xem phần tô sáng. Đồng hồ đo cả thời gian nạp model ở lần đầu. Nút **Dừng chờ** dừng gửi các bước tiếp theo, còn lượt suy luận đã gửi có thể tiếp tục trên máy chủ.
+![Kết quả trên dữ liệu mô phỏng. Thuật toán chọn câu 2 về số người tham gia và câu 6 về điểm đọc hiểu trong phòng có tiếng ồn.](docs/demo.svg)
 
-- **Ridge** trích tối đa 5 câu nguyên văn trong thân bài.
-- **ViT5 LoRA** dùng adapter V2 best-177, tóm tắt đoạn đầu và cuối rồi tổng hợp.
-- **RAG + ViT5** dùng cùng adapter và ngân sách sinh, truy xuất tối đa hai đoạn bằng BGE-M3 ONNX 8-bit và FAISS theo truy vấn cố định. Tài liệu ngắn có thể cho hai kết quả giống nhau. Đoạn tô sáng của AI được chọn theo mức trùng từ để hỗ trợ kiểm tra, chưa xác minh phát biểu.
+Ví dụ này cho thấy một hạn chế của trích câu. Câu 6 nói điểm **giảm còn sáu**, nhưng câu 5 chứa mốc **tám trên mười** lại bị bỏ qua. Bạn có thể đổi `count=2` trong [ví dụ](examples/demo.py) để xem ngữ cảnh thay đổi thế nào.
 
-API nhận POST /api/summarize?method=ridge, vit5 hoặc rag với trường file dạng multipart. Bỏ method sẽ dùng Ridge. Hai chế độ AI dùng chung một bản ViT5 trên CPU. Máy cần sẵn bộ nhớ đệm Hugging Face cho VietAI/vit5-base-vietnews-summarization đúng revision trong src/paperbrief/core.py cùng adapter trong models/v2/kaggle/vit5-lora-v2/best-177. Máy chủ chỉ đọc model cục bộ. Khi thiếu model, Ridge vẫn hoạt động. Chỉ số ROUGE trên tập test ở results/ không đại diện cho tệp mới.
+Với PDF có lớp văn bản và tiêu đề phần mở đầu rõ ràng, chạy lệnh sau để trích tối đa bốn câu. Bộ đọc chưa hỗ trợ OCR.
 
-Tệp mô hình, dữ liệu, kết quả riêng và bản sao trước khi dọn chỉ lưu trên máy, không đưa vào Git. Phiên bản cũ trong data/archive/legacy chỉ dùng để đối chiếu.
+```bash
+python -m src.paperbrief.papers "duong-dan/bai-bao.pdf"
+```
+
+## Kiến trúc
+
+```mermaid
+flowchart TD
+    A["PDF hoặc DOCX"] --> B["Tách thân bài và giữ vị trí ký tự"]
+    B --> C["Ridge xếp hạng câu"]
+    B --> D["Chia đoạn theo tokenizer ViT5"]
+    D --> E["Chọn đoạn đầu và cuối"]
+    D --> F["BGE-M3 và FAISS chọn hai đoạn liên quan"]
+    E --> G["ViT5 LoRA tóm tắt từng đoạn rồi tổng hợp"]
+    F --> G
+    C --> H["Câu trích và vị trí nguồn"]
+    G --> I["Câu sinh và đoạn gợi ý để đối chiếu"]
+```
+
+- **Ridge** xếp hạng câu bằng 23 đặc trưng và trả về tối đa năm câu theo thứ tự gốc.
+- **ViT5 LoRA** chia bài thành các đoạn tối đa 448 token, chồng lấn khoảng 48 token. Mỗi đoạn được chọn có ngân sách sinh 112 token, sau đó ViT5 tổng hợp trong tối đa 288 token.
+- **RAG** lập chỉ mục riêng cho từng bài. Bản hiện tại dùng BGE-M3 ONNX 8-bit, vector 1.024 chiều chuẩn hóa L2 và FAISS. Truy vấn cố định tìm mục tiêu, phương pháp, kết quả và kết luận. Với tối đa hai đoạn, hai nhánh ViT5 dùng cùng nguồn.
+
+Đoạn gợi ý cho câu do ViT5 sinh dựa trên từ trùng với văn bản đầu vào. Người đọc vẫn cần kiểm tra phát biểu và số liệu. Hệ thống giữ số trang khi đọc được từ PDF và không tự gán trang cho DOCX.
+
+## Kết quả
+
+### Tập test đã khóa gồm 59 bài
+
+Từ 590 bài, dự án dành 472 bài để huấn luyện, 59 bài để chọn cấu hình và 59 bài để kiểm thử. Điểm là trung bình F1 theo bài, nhân 100. Bộ chấm chuẩn hóa Unicode NFC, chuyển về chữ thường và tách từ bằng biểu thức chính quy.
+
+| Phương pháp | ROUGE-1 | ROUGE-2 | ROUGE-L |
+|---|---:|---:|---:|
+| Trích 4 câu theo tần suất | **42,68** | 18,58 | 20,17 |
+| Ridge | 42,52 | **20,76** | **23,29** |
+| ViT5 LoRA V1 | 33,16 | 14,10 | 18,34 |
+| ViT5 LoRA V2, đầu và cuối bài | 24,38 | 9,75 | 15,36 |
+| ViT5 LoRA V2, RAG từ vựng | 21,61 | 8,23 | 13,13 |
+
+**Ridge đạt ROUGE-L cao nhất.** Khi giữ nguyên adapter `best-177` và ngân sách sinh, truy xuất từ vựng làm ROUGE-L giảm 2,24 điểm so với chọn đầu và cuối bài. Hai nhánh V2 là cặp phù hợp để đo tác động của truy xuất. V1 và các phương pháp trích câu dùng đầu vào hoặc giới hạn độ dài khác.
+
+### Thử nghiệm BGE-M3 trên 3 bài validation
+
+| Truy xuất cùng ViT5 V2 | ROUGE-1 | ROUGE-2 | ROUGE-L |
+|---|---:|---:|---:|
+| Từ vựng | 20,06 | 6,35 | 11,21 |
+| BGE-M3 | 24,41 | 11,29 | 15,03 |
+
+BGE-M3 tăng 3,82 điểm ROUGE-L trên ba bài đầu của validation. Mẫu nhỏ này chỉ dùng để kiểm tra kỹ thuật. **BGE-M3 chưa được chấm trên tập test.** ROUGE đo mức trùng văn bản, chưa đánh giá tính đúng đắn của từng phát biểu.
+
+## Huấn luyện và khôi phục
+
+ViT5 được tinh chỉnh trên Kaggle bằng LoRA ở các lớp `q` và `v`, rank 8, alpha 16, dropout 0,05. Sau ba epoch, validation loss giảm từ 3,37 xuống 2,92. Adapter được chọn ở bước 177.
+
+Checkpoint lưu trạng thái mô hình, optimizer, scheduler và bộ sinh số ngẫu nhiên. Khi khôi phục, chương trình kiểm tra SHA-256 và bỏ qua bản ghi chưa hoàn tất. Notebook đặt `RESUME = False` và `N_VALID = 0` theo mặc định. Chạy toàn bộ vẫn thực hiện suy luận mẫu.
+
+## Phạm vi bản công khai
+
+Bạn có thể đọc [notebook](notebooks/PaperBrief.ipynb), xem biểu đồ đã lưu và chạy ví dụ trích câu ngay sau khi cài PyMuPDF. Dữ liệu bài báo, trọng số Ridge, adapter, checkpoint và ứng dụng web được lưu riêng. Các kiểm thử tích hợp và quy trình huấn luyện đầy đủ cần những tài nguyên này.
+
+| Muốn tìm hiểu | Tệp nên đọc |
+|---|---|
+| Tách thân bài và loại tóm tắt tham chiếu | [papers.py](src/paperbrief/papers.py) · [demo.py](src/paperbrief/demo.py) |
+| Xếp hạng câu và tính ROUGE | [core.py](src/paperbrief/core.py) |
+| Chia đoạn và tìm kiếm ngữ nghĩa | [search.py](src/paperbrief/search.py) · [semantic.py](src/paperbrief/semantic.py) |
+| Nạp adapter và sinh tóm tắt | [inference.py](src/paperbrief/inference.py) |
+| Kiểm tra rò rỉ dữ liệu và phục hồi checkpoint | [test_core.py](tests/test_core.py) · [test_delivery.py](tests/test_delivery.py) |
+| Cấu trúc thư mục và tệp cần khôi phục | [Bàn giao](results/BAN_GIAO.md) |
+
+Để chạy notebook đầy đủ, cài [requirements.txt](requirements.txt) và khôi phục các tệp riêng theo tài liệu bàn giao. Bản GitHub đọc trọng số Ridge từ `models/v2/ranker.json`. Trên Kaggle, gắn thêm tệp này dưới dạng Input riêng tư. Chỉ khi tải kết quả bằng `collect.py` mới cần đặt `PAPERBRIEF_KERNEL` theo dạng `owner/slug`.
+
+Mô hình nền dùng [ViT5 của VietAI](https://huggingface.co/VietAI/vit5-base-vietnews-summarization) và [BGE-M3 bản ONNX](https://huggingface.co/Xenova/bge-m3).
